@@ -19,64 +19,16 @@ vim.api.nvim_set_hl(0, 'NormalFloat', { bg = 'NONE' })
 local gh = function(x) return 'https://github.com/' .. x end
 vim.pack.add({
   { src = gh('neovim/nvim-lspconfig') },
-  { src = gh('nvim-mini/mini.nvim') },
+  { src = gh('nvim-treesitter/nvim-treesitter') },
+  { src = gh('ibhagwan/fzf-lua') }
 })
 
--- Files and Git search
-require('mini.diff').setup()
-require('mini.pick').setup()
-require('mini.extra').setup()
-
-local pick = MiniPick.builtin
-local extra = MiniExtra.pickers
-
-vim.keymap.set('n', '<leader>ff', function() pick.files({ tool = 'git' }) end)
-vim.keymap.set('n', '<leader>fg', pick.grep_live)
-vim.keymap.set('n', '<leader>fb', pick.buffers)
-vim.keymap.set('n', '<leader>fr', pick.resume)
-
-vim.keymap.set('n', '<leader>gs', function() extra.git_files({ scope = 'modified' }) end)
-vim.keymap.set('n', '<leader>gc', extra.git_commits)
-vim.keymap.set('n', '<leader>gb', function() extra.git_branches({ scope = 'all' }) end)
-
-local function git_diff_picker(name, key, diff_args)
-  local function command(args)
-    local result = { 'git', 'diff' }
-    vim.list_extend(result, diff_args)
-    vim.list_extend(result, args)
-    return result
-  end
-
-  vim.keymap.set('n', key, function()
-    pick.cli(
-      { command = command({ '--name-status' }) },
-      {
-        source = {
-          name = name,
-          preview = function(buf_id, item)
-            local file = type(item) == 'table' and item.text or item
-            if not file or file == '' then return end
-
-            local result = vim.system(
-              command({ '--no-ext-diff', '--', file }),
-              { text = true }
-            ):wait()
-
-            local lines = vim.split(result.stdout or '', '\n', { plain = true })
-
-            vim.bo[buf_id].modifiable = true
-            vim.api.nvim_buf_set_lines(buf_id, 0, -1, false, lines)
-            vim.bo[buf_id].filetype = 'diff'
-            vim.bo[buf_id].modifiable = false
-          end,
-        },
-      }
-    )
-  end, { desc = name })
-end
-
-git_diff_picker('Staged files', '<leader>gs', { '--staged' })
-git_diff_picker('Unstaged files', '<leader>gu', {})
+-- fzf
+local fzf = require('fzf-lua')
+vim.keymap.set('n', '<leader>ff', function() fzf.files() end)
+vim.keymap.set('n', '<leader>fg', function() fzf.live_grep() end)
+vim.keymap.set('n', '<leader>fb', function() fzf.buffers() end)
+vim.keymap.set('n', '<leader>fgit', function() fzf.git_status() end)
 
 -- LSP
 vim.filetype.add({
@@ -117,10 +69,6 @@ vim.api.nvim_create_autocmd('LspAttach', {
       vim.lsp.completion.enable(true, client.id, ev.buf, { autotrigger = true })
     end
 
-    if client:supports_method('textDocument/codeLens') then
-      vim.lsp.codelens.enable(true, { bufnr = ev.buf })
-    end
-
     -- Auto-format on save.
     if not client:supports_method('textDocument/willSaveWaitUntil')
         and client:supports_method('textDocument/formatting') then
@@ -134,15 +82,3 @@ vim.api.nvim_create_autocmd('LspAttach', {
     end
   end,
 })
-
-local lsp_pickers = {
-  grr = 'references',
-  gri = 'implementation',
-  grt = 'type_definition',
-}
-
-for key, scope in pairs(lsp_pickers) do
-  vim.keymap.set('n', key, function()
-    MiniExtra.pickers.lsp({ scope = scope })
-  end, { desc = 'LSP ' .. scope })
-end
