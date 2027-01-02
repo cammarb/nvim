@@ -90,12 +90,15 @@ return {
     end
   end,
 
-  init_options = {
-    -- Optional: provide a GitHub token and repo context for added functionality
-    -- (e.g., repository-specific completions)
-    sessionToken = get_github_token(),
-    repos = get_repos_config(),
-  },
+  init_options = {},
+
+  -- Runs only when the server starts
+  before_init = function(params)
+    params.initializationOptions = {
+      sessionToken = get_github_token(),
+      repos = get_repos_config(),
+    }
+  end,
 
   -- allow the lsp to register capabilities on demand
   capabilities = {
