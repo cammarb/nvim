@@ -12,8 +12,11 @@ vim.opt.smartcase = true
 
 -- Style
 vim.cmd.colorscheme("default")
-vim.api.nvim_set_hl(0, 'Normal', { bg = 'NONE' })
-vim.api.nvim_set_hl(0, 'NormalFloat', { bg = 'NONE' })
+for _, group in ipairs({ 'Normal', 'NormalFloat' }) do
+  local hl = vim.api.nvim_get_hl(0, { name = group, link = false })
+  hl.bg = nil
+  vim.api.nvim_set_hl(0, group, hl --[[@as vim.api.keyset.highlight]])
+end
 
 -- Plugins
 local gh = function(x) return 'https://github.com/' .. x end
@@ -34,7 +37,9 @@ vim.keymap.set('n', '<leader>fgit', function() fzf.git_status() end)
 vim.filetype.add({
   pattern = {
     [".*/%.github/workflows/.*%.ya?ml"] = "yaml.ghactions",
-    ['.*compose.*%.ya?ml'] = 'yaml.docker-compose',
+    ['.*/docker%-compose[^/]*%.ya?ml'] = 'yaml.docker-compose',
+    ['.*/compose%.ya?ml'] = 'yaml.docker-compose',
+    ['.*/compose%.[^/]*%.ya?ml'] = 'yaml.docker-compose',
   },
 })
 vim.lsp.config('yamlls', {
@@ -58,8 +63,14 @@ vim.lsp.enable('bashls')
 -- Diagnostics
 vim.keymap.set('n', '<leader>e', vim.diagnostic.open_float)
 
--- Completion and formatting
+-- Syntax Highlighting
+vim.api.nvim_create_autocmd('FileType', {
+  callback = function(ev) pcall(vim.treesitter.start, ev.buf) end,
+})
+
+-- Completion, formatting
 vim.o.autocomplete = true
+vim.opt.complete:prepend('o')
 vim.opt.completeopt = { 'menuone', 'noselect', 'popup' }
 vim.api.nvim_create_autocmd('LspAttach', {
   callback = function(ev)
