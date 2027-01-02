@@ -31,7 +31,7 @@ local fzf = require('fzf-lua')
 vim.keymap.set('n', '<leader>ff', function() fzf.files() end)
 vim.keymap.set('n', '<leader>fg', function() fzf.live_grep() end)
 vim.keymap.set('n', '<leader>fb', function() fzf.buffers() end)
-vim.keymap.set('n', '<leader>fgit', function() fzf.git_status() end)
+vim.keymap.set('n', '<leader>gs', function() fzf.git_status() end)
 
 -- LSP
 vim.filetype.add({
